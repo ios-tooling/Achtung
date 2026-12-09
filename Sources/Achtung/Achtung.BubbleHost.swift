@@ -21,7 +21,7 @@ import SwiftUI
 		#if os(iOS)
 			Achtung.instance.hostWindow != nil && UIApplication.shared.applicationState == .active
 		#elseif os(macOS)
-			NSApplication.shared.isActive && BubbleOverlayWindow.instance.hasTargetWindow
+			NSApplication.shared.isActive && OverlayWindow.bubbles.hasTargetWindow
 		#else
 			false
 		#endif
@@ -33,7 +33,7 @@ import SwiftUI
 	/// lower in it. iOS has no such gap.
 	static var originOffset: CGSize {
 		#if os(macOS)
-			BubbleOverlayWindow.instance.titleBarInset
+			OverlayWindow.bubbles.titleBarInset
 		#else
 			.zero
 		#endif
@@ -41,13 +41,13 @@ import SwiftUI
 
 	static func prepare() {
 		#if os(macOS)
-			BubbleOverlayWindow.instance.open()
+			OverlayWindow.bubbles.open(placement: .fill) { Achtung.BubbleLayer() }
 		#endif
 	}
 
 	static func finish() {
 		#if os(macOS)
-			BubbleOverlayWindow.instance.close()
+			OverlayWindow.bubbles.close()
 		#endif
 	}
 }

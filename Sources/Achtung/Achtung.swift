@@ -101,6 +101,9 @@ import Combine
 	
 	func showNextToast() {
 		if let next = toasts.first {
+			#if os(macOS)
+				openToastWindow(for: next)
+			#endif
 			withAnimation(.easeOut(duration: Achtung.showToastDuration)) {
 				self.currentToast = next
 			}
@@ -112,6 +115,9 @@ import Combine
 			}
 		} else {
 			nextToastTimer = nil
+			#if os(macOS)
+				OverlayWindow.toast.close()
+			#endif
 		}
 	}
 	
