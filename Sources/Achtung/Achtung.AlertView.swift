@@ -64,6 +64,7 @@ extension Achtung {
 							}
 						}
 						.foregroundColor(foreground)
+						.textFieldStyle(PlainTextFieldStyle())
 						.font(.body)
 						.padding()
 						.background(RoundedRectangle(cornerRadius: 3).stroke(borderColor, lineWidth: 0.5))
