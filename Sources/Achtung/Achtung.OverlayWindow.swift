@@ -16,15 +16,7 @@ import AppKit
 @MainActor final class OverlayWindow {
 	static let bubbles = OverlayWindow()
 	static let toast = OverlayWindow()
-
-	/// How the overlay sits on its parent.
-	enum Placement {
-		/// Covers the whole parent, title bar included, and lets every click through.
-		case fill
-		/// Cut to `size`, centred on the parent just under its title bar or toolbar.
-		/// It takes clicks, so only the toast itself blocks the window beneath.
-		case top(CGSize)
-	}
+	static let alerts = OverlayWindow()
 
 	private var overlay: NSWindow?
 	private var placement = Placement.fill
@@ -35,8 +27,10 @@ import AppKit
 	/// The window the user is looking at. Chosen only when an overlay is built,
 	/// so content already in flight isn't yanked to a newly focused window. A toast
 	/// can arrive while the app is in the background, its window still in view.
+	/// An alert overlay holding key status stands in for the window beneath it.
 	private var targetWindow: NSWindow? {
-		NSApplication.shared.keyWindow ?? NSApplication.shared.mainWindow ?? NSApplication.shared.orderedWindows.first { $0.isVisible && $0.canBecomeMain }
+		let key = NSApplication.shared.keyWindow.map { ($0 as? KeyableWindow)?.parent ?? $0 }
+		return key ?? NSApplication.shared.mainWindow ?? NSApplication.shared.orderedWindows.first { $0.isVisible && $0.canBecomeMain }
 	}
 
 	var hasTargetWindow: Bool { overlay != nil || targetWindow != nil }
@@ -60,15 +54,17 @@ import AppKit
 		}
 		guard let parent = targetWindow else { return }
 
-		let window = NSWindow(contentRect: parent.frame, styleMask: .borderless, backing: .buffered, defer: false)
+		let windowType = placement.becomesKey ? KeyableWindow.self : NSWindow.self
+		let window = windowType.init(contentRect: parent.frame, styleMask: .borderless, backing: .buffered, defer: false)
 		window.isOpaque = false
 		window.backgroundColor = .clear
 		window.hasShadow = false
-		if case .fill = placement { window.ignoresMouseEvents = true }
+		window.ignoresMouseEvents = placement.passesClicksThrough
 		window.collectionBehavior = [.transient, .ignoresCycle, .fullScreenAuxiliary]
 		window.contentView = NSHostingView(rootView: content())
-		window.setFrame(frame(on: parent), display: false)
+		window.setFrame(placement.frame(on: parent), display: false)
 		parent.addChildWindow(window, ordered: .above)
+		if placement.becomesKey { window.makeKey() }
 		overlay = window
 
 		let instance = self
@@ -81,9 +77,12 @@ import AppKit
 		if let resizeObserver { NotificationCenter.default.removeObserver(resizeObserver) }
 		resizeObserver = nil
 		guard let overlay else { return }
-		overlay.parent?.removeChildWindow(overlay)
+		let parent = overlay.parent
+		let wasKey = overlay.isKeyWindow
+		parent?.removeChildWindow(overlay)
 		overlay.orderOut(nil)
 		self.overlay = nil
+		if wasKey { parent?.makeKey() }
 	}
 
 	/// How much taller the parent's frame is than the content it hosts. Zero for
@@ -96,20 +95,7 @@ import AppKit
 
 	private func matchParentFrame() {
 		guard let overlay, let parent = overlay.parent else { return }
-		overlay.setFrame(frame(on: parent), display: true)
-	}
-
-	/// `contentLayoutRect` is in window coordinates (bottom-left origin), so it's
-	/// shifted by the parent's screen origin.
-	private func frame(on parent: NSWindow) -> CGRect {
-		switch placement {
-		case .fill: return parent.frame
-		case .top(let size):
-			let layout = parent.contentLayoutRect
-			let x = parent.frame.minX + layout.midX - size.width / 2
-			let y = parent.frame.minY + layout.maxY - size.height
-			return CGRect(x: x, y: y, width: size.width, height: size.height)
-		}
+		overlay.setFrame(placement.frame(on: parent), display: true)
 	}
 }
 #endif

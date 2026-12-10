@@ -23,7 +23,13 @@ import Combine
 	var lastToast: Toast?
 	var lastToastTime: Date?
 	@Published var currentToast: Toast?
-	@Published var pendingAlerts: [Achtung.Alert] = []
+	@Published var pendingAlerts: [Achtung.Alert] = [] {
+		willSet {
+			#if os(macOS)
+				updateAlertHosts(for: newValue)
+			#endif
+		}
+	}
 	
 	
 	@Published public var configuration = Configuration()

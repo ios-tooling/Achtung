@@ -115,6 +115,15 @@ struct ContentView: View {
                             buttons: [.ok()]
                         ))
                     }
+
+                    Button("Alert: Native") {
+                        showAlert(.init(
+                            "Native Alert",
+                            message: Text("Shown as the system's own alert."),
+                            style: .native,
+                            buttons: [.cancel(), .ok()]
+                        ))
+                    }
                 }
 
                 if #available(iOS 17.0, macOS 14.0, *) { BubbleButtons() }
