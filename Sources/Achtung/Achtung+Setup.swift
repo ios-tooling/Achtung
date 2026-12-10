@@ -45,6 +45,23 @@ public extension Achtung {
 		self.hostWindow = window
 	}
 
+	/// Moves the idle host window to the scene the user is in, so alerts and toasts appear where they're looking.
+	@MainActor internal func moveHostWindowToActiveScene() {
+		guard let hostWindow, pendingAlerts.isEmpty, currentToast == nil, toasts.isEmpty else { return }
+		let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+		let candidates = scenes.map { scene in
+			(scene: scene, isActive: scene.activationState == .foregroundActive, hasKeyWindow: scene.windows.contains { $0.isKeyWindow && !($0 is HostWindow) })
+		}
+		guard let target = Self.targetScene(in: candidates), target != hostWindow.windowScene else { return }
+		hostWindow.windowScene = target
+		hostWindow.frame = target.coordinateSpace.bounds
+	}
+
+	/// Prefers an active scene holding the key window, then any active scene; nil means leave the window where it is.
+	internal nonisolated static func targetScene<Scene>(in scenes: [(scene: Scene, isActive: Bool, hasKeyWindow: Bool)]) -> Scene? {
+		scenes.first { $0.isActive && $0.hasKeyWindow }?.scene ?? scenes.first { $0.isActive }?.scene
+	}
+
 	var firstWindowScene: UIWindowScene? {
 		UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
 	}

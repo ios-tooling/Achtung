@@ -33,6 +33,9 @@ extension Achtung {
 			try? await Task.sleep(nanoseconds: 500_000_000)
 		}
 		if !isSetup { return }
+		#if os(iOS)
+			moveHostWindowToActiveScene()
+		#endif
 		toasts.append(toast)
 		if nextToastTimer == nil { showNextToast() }
 	}
@@ -59,6 +62,9 @@ extension Achtung {
 			try? await Task.sleep(nanoseconds: 500_000_000)
 		}
 		if !isSetup { return }
+		#if os(iOS)
+			moveHostWindowToActiveScene()
+		#endif
 		if pendingAlerts.isEmpty {
 			withAnimation(.linear(duration: Achtung.showAlertDuration)) {
 				pendingAlerts.append(alert)
