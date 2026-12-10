@@ -6,7 +6,7 @@
 //
 
 #if canImport(Combine)
-#if os(iOS)
+#if os(iOS) || os(visionOS)
 
 import SwiftUI
 import Combine

@@ -6,7 +6,7 @@
 //
 
 import SwiftUI
-#if os(iOS)
+#if os(iOS) || os(visionOS)
 	import UIKit
 #elseif os(macOS)
 	import AppKit
@@ -18,7 +18,7 @@ import SwiftUI
 @available(iOS 17.0, macOS 14.0, watchOS 10.0, *)
 @MainActor enum BubbleHost {
 	static var canShow: Bool {
-		#if os(iOS)
+		#if os(iOS) || os(visionOS)
 			Achtung.instance.hostWindow != nil && UIApplication.shared.applicationState == .active
 		#elseif os(macOS)
 			NSApplication.shared.isActive && OverlayWindow.bubbles.hasTargetWindow

@@ -34,7 +34,7 @@ extension Achtung {
 					GeometryReader { geometry in
 						Color.clear
 							.onAppear {
-								#if os(iOS)
+								#if os(iOS) || os(visionOS)
 									baseFrame = geometry.frame(in: .global)
 									print("Setting toast frame to \(baseFrame)")
 									Achtung.instance.hostWindow?.activeToastFrame = baseFrame
@@ -44,7 +44,7 @@ extension Achtung {
 				)
 				.frame(maxHeight: .infinity, alignment: .top)
 				.onDisappear {
-					#if os(iOS)
+					#if os(iOS) || os(visionOS)
 						Achtung.instance.hostWindow?.activeToastFrame = .zero
 					#endif
 				}

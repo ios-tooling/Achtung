@@ -124,7 +124,7 @@ public extension Achtung {
 		@MainActor static let sample = Achtung.Toast("Look at me!")
 		
 		@MainActor func share() {
-			#if os(iOS)
+			#if os(iOS) || os(visionOS)
 				UIApplication.share(something: [(title ?? "") + "\n" + (message ?? "")])
 			#endif
 		}

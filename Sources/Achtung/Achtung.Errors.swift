@@ -14,7 +14,7 @@ public extension Achtung {
 }
 
 
-#if os(iOS)
+#if os(iOS) || os(visionOS)
 
 public extension Achtung {
 	// MARK: - Error Display Methods
