@@ -11,13 +11,20 @@ import Achtung
 @main
 struct AchtungTestingApp: App {
 	init() {
-		Achtung.instance.setup()
-		
+		if !UserDefaults.standard.bool(forKey: "skipAchtung") { Achtung.instance.setup() }
 	}
 	
 	var body: some Scene {
 		WindowGroup {
-			ContentView()
+			#if os(iOS)
+				if UserDefaults.standard.bool(forKey: "chromeRepro") {
+					ChromeReproScreen()
+				} else {
+					ContentView()
+				}
+			#else
+				ContentView()
+			#endif
 		}
 	}
 }
