@@ -38,11 +38,18 @@ public extension Achtung {
 		
 		let window = HostWindow(windowScene: scene)
 		window.windowLevel = .statusBar
-		window.rootViewController = UIHostingController(rootView: Achtung.Container())
+		#if os(iOS)
+			window.rootViewController = HostController(rootView: Achtung.Container())
+		#else
+			window.rootViewController = UIHostingController(rootView: Achtung.Container())
+		#endif
 		window.rootViewController?.view.backgroundColor = .clear
-		window.isHidden = false
 //		window.rootViewController?.view.isUserInteractionEnabled = true
 		self.hostWindow = window
+		// shown just long enough to draw the empty container, so the first alert or toast is a
+		// change to it and animates in; after that it's only shown while in use (see revealHostWindow)
+		window.isHidden = false
+		hideHostWindowWhenIdle()
 	}
 
 	/// Moves the idle host window to the scene the user is in, so alerts and toasts appear where they're looking.

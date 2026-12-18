@@ -32,7 +32,8 @@ swift build -c release
    - **Alerts**: Modal dialogs requiring user interaction
 
 3. **Platform-Specific Setup**:
-   - **iOS**: Requires setup with a `UIWindowScene` via `Achtung.instance.setup(in: scene, level: .standard)`. Creates an overlay window at `.statusBar` level that sits above all other UI.
+   - **iOS**: Requires setup with a `UIWindowScene` via `Achtung.instance.setup(in: scene, level: .standard)`. Creates an overlay window at `.statusBar` level that is shown only while an alert, toast or bubble is on it (hidden when idle on iOS).
+     Its root `HostController` forwards status bar, home indicator, screen-edge gesture and orientation preferences to the app's own window, so the app's `.statusBarHidden` / `.persistentSystemOverlays` decide.
    - **macOS**: Only requires `Achtung.instance.setup(level: .standard)`
    - Setup must be called during app initialization before showing any errors
 

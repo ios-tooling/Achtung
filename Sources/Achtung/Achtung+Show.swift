@@ -35,6 +35,7 @@ extension Achtung {
 		if !isSetup { return }
 		#if os(iOS) || os(visionOS)
 			moveHostWindowToActiveScene()
+			revealHostWindow()
 		#endif
 		toasts.append(toast)
 		if nextToastTimer == nil { showNextToast() }
@@ -64,6 +65,7 @@ extension Achtung {
 		if !isSetup { return }
 		#if os(iOS) || os(visionOS)
 			moveHostWindowToActiveScene()
+			revealHostWindow()
 		#endif
 		if pendingAlerts.isEmpty {
 			withAnimation(.linear(duration: Achtung.showAlertDuration)) {

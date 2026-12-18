@@ -29,6 +29,11 @@ import Combine
 				updateAlertHosts(for: newValue)
 			#endif
 		}
+		didSet {
+			#if os(iOS) || os(visionOS)
+				if pendingAlerts.isEmpty { hideHostWindowWhenIdle() }
+			#endif
+		}
 	}
 	
 	
@@ -123,6 +128,8 @@ import Combine
 			nextToastTimer = nil
 			#if os(macOS)
 				OverlayWindow.toast.close()
+			#elseif os(iOS) || os(visionOS)
+				hideHostWindowWhenIdle()
 			#endif
 		}
 	}

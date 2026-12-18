@@ -42,12 +42,16 @@ import SwiftUI
 	static func prepare() {
 		#if os(macOS)
 			OverlayWindow.bubbles.open(placement: .fill) { Achtung.BubbleLayer() }
+		#elseif os(iOS) || os(visionOS)
+			Achtung.instance.revealHostWindow()
 		#endif
 	}
 
 	static func finish() {
 		#if os(macOS)
 			OverlayWindow.bubbles.close()
+		#elseif os(iOS) || os(visionOS)
+			Achtung.instance.hideHostWindowWhenIdle()
 		#endif
 	}
 }
