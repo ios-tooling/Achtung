@@ -52,6 +52,45 @@ struct MacAlertHostTests {
 		#expect(await eventually { NativeAlertAnchor.instance.view == nil })
 	}
 
+	@Test("Two native alerts take turns, oldest first, each staying until its own button is pressed")
+	func nativeAlertsTakeTurns() async {
+		let window = makeWindow()
+		let achtung = Achtung.instance
+		defer { cleanUp(window) }
+
+		achtung.pendingAlerts = [Achtung.Alert("First", style: .native, buttons: [.ok(Text("One"))]), Achtung.Alert("Second", style: .native, buttons: [.ok(Text("Two"))])]
+
+		for (title, remaining) in [("One", 1), ("Two", 0)] {
+			#expect(await eventually { sheetButton(title, on: window) != nil })
+			sheetButton(title, on: window)?.performClick(nil)
+			#expect(await eventually { achtung.pendingAlerts.count == remaining && sheetButton(title, on: window) == nil })
+		}
+		#expect(await eventually { window.attachedSheet == nil })
+	}
+
+	@Test("A native alert removed in code gives way to the next")
+	func removedNativeAlertGivesWay() async {
+		let window = makeWindow()
+		let achtung = Achtung.instance
+		defer { cleanUp(window) }
+		achtung.pendingAlerts = [Achtung.Alert("First", style: .native, buttons: [.ok(Text("One"))]), Achtung.Alert("Second", style: .native, buttons: [.ok(Text("Two"))])]
+		#expect(await eventually { sheetButton("One", on: window) != nil })
+		achtung.remove(nil)
+		#expect(await eventually { sheetButton("Two", on: window) != nil })
+		achtung.remove(nil)
+		#expect(await eventually { window.attachedSheet == nil })
+		#expect(await eventually { NativeAlertAnchor.instance.view == nil })
+	}
+
+	private func sheetButton(_ title: String, on window: NSWindow) -> NSButton? {
+		func find(in view: NSView?) -> NSButton? {
+			guard let view else { return nil }
+			if let button = view as? NSButton, button.title == title { return button }
+			return view.subviews.lazy.compactMap { find(in: $0) }.first
+		}
+		return find(in: window.attachedSheet?.contentView)
+	}
+
 	private func makeWindow() -> NSWindow {
 		let window = NSWindow(contentRect: CGRect(x: 100, y: 100, width: 400, height: 300), styleMask: [.titled, .closable], backing: .buffered, defer: false)
 		window.isReleasedWhenClosed = false

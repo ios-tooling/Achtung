@@ -14,19 +14,37 @@ extension Achtung {
 	struct NativeAlertPresenter: ViewModifier {
 		@ObservedObject var achtung = Achtung.instance
 
-		private var alert: Alert? { achtung.nativeAlert }
+		/// The alert the system is asked to have on screen.
+		@State private var shown: Alert?
 
 		private var isPresented: Binding<Bool> {
 			Binding(
-				get: { alert != nil },
-				// the system dismisses on any button; the tap's own action has already run
-				set: { shown in if !shown, let alert { achtung.remove(alert) } }
+				get: { shown != nil },
+				// the system dismisses on any button; the tap's own action has already run. It can report
+				// one dismissal twice, and the second must not take the next alert
+				set: { isShown in
+					guard !isShown, let alert = shown else { return }
+					shown = nil
+					achtung.remove(alert)
+				}
 			)
+		}
+
+		/// Clears an alert that's no longer first in line, or puts up the one that is. An alert put up
+		/// before the last has left the screen is never presented, or is dismissed along with it. The
+		/// wait comes before the check as SwiftUI needs a frame to act on the nil, even with the screen clear.
+		private func showNext() {
+			if shown == achtung.nativeAlert { return }
+			if shown != nil { return shown = nil }
+			Task { @MainActor in
+				repeat { try? await Task.sleep(nanoseconds: 50_000_000) } while achtung.isNativeAlertOnScreen
+				if shown == nil { shown = achtung.nativeAlert }
+			}
 		}
 
 		func body(content: Content) -> some View {
 			content
-				.alert(alert?.title ?? Text(""), isPresented: isPresented, presenting: alert) { alert in
+				.alert(shown?.title ?? Text(""), isPresented: isPresented, presenting: shown) { alert in
 					if let fieldInfo = alert.fieldInfo {
 						if #available(iOS 16.0, macOS 13.0, *) {
 							TextField(fieldInfo.placeholder, text: fieldInfo.text)
@@ -38,7 +56,22 @@ extension Achtung {
 				} message: { alert in
 					if let message = alert.message { message }
 				}
+				.onAppear { showNext() }
+				.onChange(of: achtung.nativeAlert) { _ in showNext() }
+				.onChange(of: shown) { _ in showNext() }
 		}
+	}
+}
+
+@available(macOS 10.15, iOS 13.0, *)
+extension Achtung {
+	/// Still true while a dismissed alert is on its way out.
+	var isNativeAlertOnScreen: Bool {
+		#if os(iOS) || os(visionOS)
+			hostWindow?.rootViewController?.presentedViewController != nil
+		#else
+			false
+		#endif
 	}
 }
 
