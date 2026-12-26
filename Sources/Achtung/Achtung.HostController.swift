@@ -25,7 +25,10 @@ extension Achtung {
 		/// The app's controller that UIKit would consult for one of these answers if the overlay weren't there.
 		private func appController(child: (UIViewController) -> UIViewController?) -> UIViewController? {
 			// asked as the overlay is first shown, before this view is in it
-			let windows = (Achtung.instance.hostWindow?.windowScene?.windows ?? []).map { (window: $0, isHost: $0 is HostWindow, isKey: $0.isKeyWindow, isVisible: !$0.isHidden, isNormalLevel: $0.windowLevel == .normal) }
+			let host = Achtung.instance.hostWindow
+			// while an alert has the overlay key, the window it took that from still answers
+			let alertedWindow = host?.isKeyWindow == true ? host?.appKeyWindow : nil
+			let windows = (host?.windowScene?.windows ?? []).map { (window: $0, isHost: $0 is HostWindow, isKey: $0.isKeyWindow || $0 === alertedWindow, isVisible: !$0.isHidden, isNormalLevel: $0.windowLevel == .normal) }
 			guard let root = Achtung.appWindow(in: windows)?.rootViewController else { return nil }
 			return Achtung.effectiveController(from: root, presented: Self.fullScreenPresentation, child: child)
 		}

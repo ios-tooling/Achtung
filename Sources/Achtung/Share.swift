@@ -72,7 +72,10 @@ extension UIApplication {
 
 extension UIWindowScene {
 	var frontWindow: UIWindow? {
-		if let window = self.windows.first(where: { $0.isKeyWindow }) { return window }
+		if let window = self.windows.first(where: { $0.isKeyWindow }) {
+			// an alert's overlay is key on behalf of the app's window beneath it
+			return (window as? Achtung.HostWindow)?.appKeyWindow ?? window
+		}
 		return self.windows.first
 	}
 }

@@ -31,6 +31,7 @@ import Combine
 		}
 		didSet {
 			#if os(iOS) || os(visionOS)
+				hostWindow?.isAlertVisible = !pendingAlerts.isEmpty
 				if pendingAlerts.isEmpty { hideHostWindowWhenIdle() }
 			#endif
 		}

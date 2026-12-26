@@ -76,7 +76,31 @@ public extension Achtung {
 	class HostWindow: UIWindow {
 		var isEnabled: Bool { isAlertVisible || activeToastFrame.height > 0 }
 		var activeToastFrame = CGRect.zero
-		var isAlertVisible = false
+		/// An alert takes the keyboard from the app, as the system's own does; toasts and bubbles never do.
+		var isAlertVisible = false {
+			didSet {
+				if isAlertVisible == oldValue { return }
+				if isAlertVisible { takeKey() } else { returnKey() }
+			}
+		}
+		private weak var previousKeyWindow: UIWindow?
+
+		/// The app's window that has, or gets back, key status: the one it was taken from, unless that's gone.
+		var appKeyWindow: UIWindow? {
+			let windows = windowScene?.windows.filter { $0 !== self && !$0.isHidden } ?? []
+			return windows.first { $0 === previousKeyWindow } ?? windows.first { $0.windowLevel == .normal }
+		}
+
+		private func takeKey() {
+			previousKeyWindow = windowScene?.windows.first { $0.isKeyWindow }
+			makeKey()
+		}
+
+		/// Leaves key status alone if the app has since given it to another window.
+		private func returnKey() {
+			if isKeyWindow { appKeyWindow?.makeKey() }
+			previousKeyWindow = nil
+		}
 
 		public override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
 			guard let hitView = super.hitTest(point, with: event) else { return nil }

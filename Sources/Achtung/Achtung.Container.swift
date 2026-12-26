@@ -30,11 +30,6 @@ extension Achtung {
 				}
 			}
 			.modifier(NativeAlertHost())
-			.onChange(of: achtung.pendingAlerts) { alerts in
-				#if os(iOS) || os(visionOS)
-					Achtung.instance.hostWindow?.isAlertVisible = !alerts.isEmpty
-				#endif
-			}
 		}
 	}
 }
