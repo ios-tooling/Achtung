@@ -29,9 +29,10 @@ extension Achtung {
 			}
 		}
 
-		if isSettingUp {
-			try? await Task.sleep(nanoseconds: 500_000_000)
-		}
+		await afterSetup { self.enqueue(toast) }
+	}
+
+	private func enqueue(_ toast: Toast) {
 		if !isSetup { return }
 		#if os(iOS) || os(visionOS)
 			moveHostWindowToActiveScene()
@@ -59,9 +60,10 @@ extension Achtung {
 
 	/// Async version - shows an alert
 	@MainActor public func show(alert: Achtung.Alert) async {
-		if isSettingUp {
-			try? await Task.sleep(nanoseconds: 500_000_000)
-		}
+		await afterSetup { self.enqueue(alert) }
+	}
+
+	private func enqueue(_ alert: Achtung.Alert) {
 		if !isSetup { return }
 		#if os(iOS) || os(visionOS)
 			moveHostWindowToActiveScene()

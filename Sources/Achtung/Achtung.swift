@@ -18,6 +18,7 @@ import Combine
 #endif
 	var toasts: [Toast] = []
 	var isSettingUp = false
+	private var actionsAfterSetup: [@MainActor () -> Void] = []
 	var nextToastTimer: Timer?
 	var dismissToastTimer: Timer?
 	var lastToast: Toast?
@@ -100,11 +101,26 @@ import Combine
 				await MainActor.run {
 					self.add(toScene: nil)
 					self.isSettingUp = false
+					let actions = self.actionsAfterSetup
+					self.actionsAfterSetup = []
+					actions.forEach { $0() }
 				}
 			}
 		}
 	}
 #endif
+
+	/// Runs `action` now or, during setup, once there's a window to show things in. The actions are
+	/// run from a list as suspended tasks aren't sure to resume in the order they were resumed.
+	func afterSetup(_ action: @escaping @MainActor () -> Void) async {
+		guard isSettingUp else { return action() }
+		await withCheckedContinuation { continuation in
+			actionsAfterSetup.append {
+				action()
+				continuation.resume()
+			}
+		}
+	}
 	
 	func clearDismissTimer() {
 		dismissToastTimer?.invalidate()

@@ -49,6 +49,7 @@ public extension Achtung {
 		// shown just long enough to draw the empty container, so the first alert or toast is a
 		// change to it and animates in; after that it's only shown while in use (see revealHostWindow)
 		window.isHidden = false
+		window.layoutIfNeeded()
 		hideHostWindowWhenIdle()
 	}
 
