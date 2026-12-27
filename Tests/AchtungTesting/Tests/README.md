@@ -33,28 +33,25 @@ Tests for Alert functionality including:
 ### 3. AchtungErrorHandlingTests.swift
 Tests for error handling including:
 - Error level comparisons (debug, testing, standard)
-- Error display at different levels
-- HandleErrors method (sync and async)
-- Deprecated `do` method backward compatibility
-- Error filtering (ignore, log, display, replace)
+- Showing an error with a title
+- `do` method (sync and async)
+- Error filtering through `handle` (ignore, log, display, replace)
 - Error descriptions and formatting
 - File description utility
-- Recording limit configuration
 
-**Test Count:** ~17 tests
+**Test Count:** ~13 tests
 
 ### 4. AchtungErrorRecordingTests.swift
 Tests for error recording including:
 - Error recording with metadata
 - Recording limit enforcement
 - Clear record functionality
-- Filter integration with recording
 - Error ordering by time
 - Multiple error recording
 - Unique ID generation
 - Localized description preservation
 
-**Test Count:** ~14 tests
+**Test Count:** ~11 tests
 
 ### 5. AchtungIntegrationTests.swift
 End-to-end integration tests including:
@@ -66,9 +63,8 @@ End-to-end integration tests including:
 - Alert tag deduplication
 - Color configuration
 - Singleton pattern verification
-- Presentable protocol conformance
 
-**Test Count:** ~15 tests
+**Test Count:** ~12 tests
 
 ### 6. AchtungDisplayStyleTests.swift
 Tests for Display Style (formerly Nativity) including:

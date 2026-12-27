@@ -21,7 +21,7 @@ swift test
 swift build -c release
 ```
 
-`swift test` runs the Mac tests. Tests that need an iOS window are in the example app, `Tests/AchtungTesting` (scheme `AchtungTesting`). Three old files there no longer compile, so leave them out with `EXCLUDED_SOURCE_FILE_NAMES="AchtungErrorHandlingTests.swift AchtungErrorRecordingTests.swift AchtungIntegrationTests.swift"`; `timeIntervalConstants` and `toastDurationConstants` fail on outdated durations. The app's `-keyboardRepro YES` and `-chromeRepro YES` launch arguments open screens for checking the keyboard and the status bar by hand. After changing `NativeAlertPresenter`, tap through "Two alerts" there in the native style on iOS 26 and 27: a real tap has failed where the tests passed, and an alert that is pending but not shown blocks the app.
+`swift test` runs the Mac tests. Tests that need an iOS window are in the example app, `Tests/AchtungTesting` (scheme `AchtungTesting`). `timeIntervalConstants` and `toastDurationConstants` fail on outdated durations. The app's `-keyboardRepro YES` and `-chromeRepro YES` launch arguments open screens for checking the keyboard and the status bar by hand. After changing `NativeAlertPresenter`, tap through "Two alerts" there in the native style on iOS 26 and 27: a real tap has failed where the tests passed, and an alert that is pending but not shown blocks the app.
 
 ## Architecture
 

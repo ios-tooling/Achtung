@@ -2,229 +2,187 @@
 //  AchtungErrorHandlingTests.swift
 //  AchtungTestingTests
 //
-//  Tests for error handling and display
+//  Tests for error handling and display. On the Mac, show and do only print.
 //
 
-import Testing
-import Foundation
-import SwiftUI
-@testable import Achtung
+#if os(iOS)
+	import Testing
+	import Foundation
+	@testable import Achtung
 
-@Suite("Error Handling Tests", .serialized)
-@MainActor
-struct AchtungErrorHandlingTests {
+	extension AchtungAlertTests {
+		// inside the alert suite, so the two take turns with the shared instance
+		@Suite("Error Handling Tests") @MainActor struct ErrorHandling {
+			let achtung = Achtung.instance
 
-	init() async throws {
-		// Reset error display level and filter
-		Achtung.instance.errorDisplayLevel = .testing
-		Achtung.instance.filterError = { _ in .display }
-		Achtung.instance.clearRecord()
-	}
+			init() {
+				achtung.configuration = .init()
+				achtung.clearRecord()
+				achtung.lastToast = nil
+			}
 
-	// MARK: - Error Level Tests
+			// MARK: - Error Level Tests
 
-	@Test("Error level comparison")
-	func errorLevelComparison() {
-		#expect(Achtung.ErrorLevel.debug < .testing)
-		#expect(Achtung.ErrorLevel.testing < .standard)
-		#expect(Achtung.ErrorLevel.standard > .debug)
-		#expect(Achtung.ErrorLevel.standard > .testing)
-	}
+			@Test("Error level comparison")
+			func errorLevelComparison() {
+				#expect(Achtung.ErrorLevel.debug < .testing)
+				#expect(Achtung.ErrorLevel.testing < .standard)
+				#expect(Achtung.ErrorLevel.standard > .debug)
+				#expect(Achtung.ErrorLevel.standard > .testing)
+			}
 
-	@Test("Error display level")
-	func errorDisplayLevel() {
-		Achtung.instance.errorDisplayLevel = .debug
-		#expect(Achtung.instance.errorDisplayLevel == .debug)
+			// MARK: - Error Showing Tests
 
-		Achtung.instance.errorDisplayLevel = .testing
-		#expect(Achtung.instance.errorDisplayLevel == .testing)
+			@Test("Show error with string title")
+			func showErrorWithStringTitle() async {
+				defer { achtung.clearToasts() }
+				await Achtung.show(NSError(domain: "TestDomain", code: 456), title: "String Title")
 
-		Achtung.instance.errorDisplayLevel = .standard
-		#expect(Achtung.instance.errorDisplayLevel == .standard)
-	}
+				#expect(achtung.lastToast?.title == "String Title")
+				#expect(achtung.recordedErrors.last?.title == "String Title")
+			}
 
-	// MARK: - Error Showing Tests
+			// MARK: - Do Method Tests
 
-	@Test("Record error")
-	func showError() async {
-		let error = NSError(domain: "TestDomain", code: 123, userInfo: [NSLocalizedDescriptionKey: "Test error"])
+			@Test("Do method success")
+			func doMethodSuccess() async {
+				var executed = false
 
-		Achtung.instance.filterError = { _ in .log }
-		await Achtung.instance.handle(error)
+				await Achtung.do(level: .testing) {
+					executed = true
+					// No error thrown
+				}
 
-		// Should be recorded
-		#expect(Achtung.instance.recordedErrors.count >= 1)
-	}
+				#expect(executed)
+				#expect(achtung.recordedErrors.isEmpty)
+			}
 
-	@Test("Show error with string title")
-	@MainActor func showErrorWithStringTitle() async {
-		let error = NSError(domain: "TestDomain", code: 456)
+			@Test("Do method with error")
+			func doMethodWithError() async {
+				let error = NSError(domain: "TestDomain", code: 789)
 
-		Achtung.instance.errorDisplayLevel = .testing
-		await Achtung.instance._recordError(error, title: "String Title", message: nil)
+				await Achtung.do(level: .testing) {
+					throw error
+				}
 
-		// Error should be recorded
-		#expect(Achtung.instance.recordedErrors.count >= 1)
-	}
+				#expect(recordedCodes == [789])
+			}
 
-	// MARK: - Do Method Tests
+			@Test("Do method async")
+			func doMethodAsync() async {
+				let error = NSError(domain: "AsyncDomain", code: 111)
 
-	@Test("Do method success")
-	@MainActor func doMethodSuccess() async {
-		var executed = false
+				await Achtung.do(level: .testing) {
+					try await Task.sleep(nanoseconds: 10_000_000) // 0.01 seconds
+					throw error
+				}
 
-		await Achtung.do(level: .testing) {
-			executed = true
-			// No error thrown
-		}
+				#expect(recordedCodes == [111])
+			}
 
-		#expect(executed)
-		#expect(Achtung.instance.recordedErrors.count == 0)
-	}
+			// MARK: - Error Filter Tests
 
-	@Test("Do method with error")
-	@MainActor func doMethodWithError() async {
-		let error = NSError(domain: "TestDomain", code: 789)
+			@Test("Error filter ignore")
+			func errorFilterIgnore() async {
+				achtung.configuration.filterError = { _ in .ignore }
+				await achtung.handle(NSError(domain: "IgnoredDomain", code: 1), level: .standard)
 
-		await Achtung.do(level: .testing) {
-			throw error
-		}
+				#expect(achtung.recordedErrors.isEmpty)
+				#expect(achtung.lastToast == nil)
+			}
 
-		// Error should be recorded
-		#expect(Achtung.instance.recordedErrors.count >= 1)
-	}
+			@Test("Error filter log")
+			func errorFilterLog() async {
+				achtung.configuration.filterError = { _ in .log }
+				await achtung.handle(NSError(domain: "LogDomain", code: 2), level: .standard)
 
-	@Test("Do method async")
-	@MainActor func doMethodAsync() async {
-		let error = NSError(domain: "AsyncDomain", code: 111)
+				// Should be recorded but not displayed
+				#expect(recordedCodes == [2])
+				#expect(achtung.lastToast == nil)
+			}
 
-		await Achtung.do(level: .testing) {
-			try await Task.sleep(nanoseconds: 10_000_000) // 0.01 seconds
-			throw error
-		}
+			@Test("Error filter display")
+			func errorFilterDisplay() async {
+				defer { achtung.clearToasts() }
+				achtung.configuration.filterError = { _ in .display }
+				await achtung.handle(NSError(domain: "DisplayDomain", code: 3), level: .standard)
 
-		#expect(Achtung.instance.recordedErrors.count >= 1)
-	}
+				// Should be recorded and displayed
+				#expect(recordedCodes.contains(3))
+				#expect((achtung.lastToast?.error as? NSError)?.code == 3)
+			}
 
-	// MARK: - Error Filter Tests
+			@Test("Error filter replace")
+			func errorFilterReplace() async {
+				defer { achtung.clearToasts() }
+				achtung.configuration.filterError = { _ in .replace(NSError(domain: "Replacement", code: 2)) }
+				await achtung.handle(NSError(domain: "Original", code: 1), level: .standard)
 
-	@Test("Error filter ignore")
-	@MainActor func errorFilterIgnore() async {
-		Achtung.instance.filterError = { _ in .ignore }
+				// The replacement is recorded and displayed, the original is neither
+				#expect(recordedCodes.contains(2))
+				#expect(!recordedCodes.contains(1))
+				#expect((achtung.lastToast?.error as? NSError)?.domain == "Replacement")
+			}
 
-		let error = NSError(domain: "IgnoredDomain", code: 1)
-		await Achtung.instance.handle(error, level: .standard)
+			private var recordedCodes: [Int] { achtung.recordedErrors.map { ($0.error as NSError).code } }
 
-		// Should not be recorded or displayed
-		#expect(Achtung.instance.recordedErrors.count == 0)
-	}
+			// MARK: - Error Description Tests
 
-	@Test("Error filter log")
-	@MainActor func errorFilterLog() async {
-		Achtung.instance.filterError = { _ in .log }
+			@Test("Error achtung description")
+			func errorAchtungDescription() {
+				let error = NSError(domain: "TestDomain", code: 123, userInfo: [NSLocalizedDescriptionKey: "Test error message"])
 
-		let error = NSError(domain: "LogDomain", code: 2)
-		await Achtung.instance.handle(error, level: .standard)
+				let description = error.achtungDescription
+				#expect(!description.isEmpty)
+				#expect(description.contains("Test error message"))
+			}
 
-		// Should be recorded but not displayed
-		#expect(Achtung.instance.recordedErrors.count >= 1)
-	}
+			@Test("Error achtung description with decoding error")
+			func errorAchtungDescriptionWithDecodingError() {
+				// Create a simple decoding error scenario
+				struct TestData: Codable {
+					let value: String
+				}
 
-	@Test("Error filter display")
-	@MainActor func errorFilterDisplay() async {
-		Achtung.instance.filterError = { _ in .display }
+				let jsonData = "{\"invalid\": \"data\"}".data(using: .utf8)!
 
-		let error = NSError(domain: "DisplayDomain", code: 3)
+				do {
+					_ = try JSONDecoder().decode(TestData.self, from: jsonData)
+					Issue.record("Should have thrown decoding error")
+				} catch {
+					let description = error.achtungDescription
+					#expect(!description.isEmpty)
+					// Should have better formatting for decoding errors
+				}
+			}
 
-		// Apply filter and record if display
-		let result = Achtung.instance.filterError(error)
-		if case .display = result {
-			await Achtung.instance._recordError(error, title: nil, message: nil)
-		}
+			// MARK: - File Description Utility Tests
 
-		// Should be recorded and displayed
-		#expect(Achtung.instance.recordedErrors.count >= 1)
-	}
+			@Test("File description")
+			func fileDescriptionTest() {
+				let description = fileDescription("TestFile.swift", "testFunction(param:)", 42)
 
-	@Test("Error filter replace")
-	@MainActor func errorFilterReplace() {
-		let originalError = NSError(domain: "Original", code: 1, userInfo: [NSLocalizedDescriptionKey: "Original error"])
-		let replacementError = NSError(domain: "Replacement", code: 2, userInfo: [NSLocalizedDescriptionKey: "Replacement error"])
+				#expect(description.contains("TestFile.swift"))
+				#expect(description.contains("42"))
+				#expect(description.contains("testFunction"))
+			}
 
-		Achtung.instance.filterError = { _ in .replace(replacementError) }
+			@Test("File description with no parentheses")
+			func fileDescriptionWithNoParentheses() {
+				let description = fileDescription("File.swift", "propertyGetter", 10)
 
-		// Apply filter - note: current framework records original, not replacement
-		let result = Achtung.instance.filterError(originalError)
-		switch result {
-		case .replace(let newError):
-			// Test that filter returns replacement
-			#expect((newError as NSError).domain == "Replacement")
-			#expect((newError as NSError).code == 2)
-		default:
-			Issue.record("Filter should return .replace")
-		}
-	}
-
-	// MARK: - Error Description Tests
-
-	@Test("Error achtung description")
-	@MainActor func errorAchtungDescription() {
-		let error = NSError(domain: "TestDomain", code: 123, userInfo: [NSLocalizedDescriptionKey: "Test error message"])
-
-		let description = error.achtungDescription
-		#expect(!description.isEmpty)
-		#expect(description.contains("Test error message"))
-	}
-
-	@Test("Error achtung description with decoding error")
-	func errorAchtungDescriptionWithDecodingError() {
-		// Create a simple decoding error scenario
-		struct TestData: Codable {
-			let value: String
-		}
-
-		let jsonData = "{\"invalid\": \"data\"}".data(using: .utf8)!
-
-		do {
-			_ = try JSONDecoder().decode(TestData.self, from: jsonData)
-			Issue.record("Should have thrown decoding error")
-		} catch {
-			let description = error.achtungDescription
-			#expect(!description.isEmpty)
-			// Should have better formatting for decoding errors
+				#expect(description.contains("File.swift"))
+				#expect(description.contains("10"))
+				#expect(description.contains("propertyGetter"))
+			}
 		}
 	}
 
-	// MARK: - File Description Utility Tests
-
-	@Test("File description")
-	func fileDescriptionTest() {
-		let description = fileDescription("TestFile.swift", "testFunction(param:)", 42)
-
-		#expect(description.contains("TestFile.swift"))
-		#expect(description.contains("42"))
-		#expect(description.contains("testFunction"))
+	extension Achtung {
+		/// Takes down the toasts a test put up, so the next one starts without them.
+		func clearToasts() {
+			toasts.removeAll()
+			dismissCurrentToast()
+		}
 	}
-
-	@Test("File description with no parentheses")
-	func fileDescriptionWithNoParentheses() {
-		let description = fileDescription("File.swift", "propertyGetter", 10)
-
-		#expect(description.contains("File.swift"))
-		#expect(description.contains("10"))
-		#expect(description.contains("propertyGetter"))
-	}
-
-	// MARK: - Error Recording Limit Tests
-
-	@Test("Error recording limit")
-	func errorRecordingLimit() {
-		#expect(Achtung.instance.recordedErrorLimit == 10)
-
-		Achtung.instance.recordedErrorLimit = 5
-		#expect(Achtung.instance.recordedErrorLimit == 5)
-
-		// Restore
-		Achtung.instance.recordedErrorLimit = 10
-	}
-}
+#endif
