@@ -36,7 +36,6 @@ extension Achtung {
 							.onAppear {
 								#if os(iOS) || os(visionOS)
 									baseFrame = geometry.frame(in: .global)
-									print("Setting toast frame to \(baseFrame)")
 									Achtung.instance.hostWindow?.activeToastFrame = baseFrame
 								#endif
 							}
