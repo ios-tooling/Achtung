@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Achtung is a SwiftUI error handling and notification framework for iOS, macOS, and watchOS. It provides a centralized way to display errors, alerts, and toast notifications with a singleton-based architecture.
+Achtung is a SwiftUI error handling and notification framework for iOS, macOS, and visionOS. It provides a centralized way to display errors, alerts, and toast notifications with a singleton-based architecture.
+
+watchOS is declared in `Package.swift` but doesn't build yet; support is planned, so keep the declaration. Platform checks in `Achtung.swift`, `Share.swift`, `UserNotifications.swift` and `RecordedErrorsView.swift` are enough to make it compile, but not to make it work: a watch app has no overlay window, so alerts and toasts would silently never appear. It also needs a public host view that each watch app adds at its root (`Achtung.Container` is internal), and layouts for the small screen. Until then, a package with a watch target links Achtung for its other platforms only.
 
 ## Build Commands
 
