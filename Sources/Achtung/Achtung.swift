@@ -58,7 +58,7 @@ import Combine
 		}
 		
 		await Self.recordError(displayed, title: title)
-		await Self.show(displayed, level: level ?? .testing, title: title)
+		await Self.showRecorded(displayed, level: level ?? .testing, title: title)
 	}
 	
 	/// Non-async wrapper

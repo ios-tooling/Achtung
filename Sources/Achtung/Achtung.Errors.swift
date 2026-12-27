@@ -85,6 +85,16 @@ public extension Achtung {
 		}
 	}
 
+	/// Shows an error the caller has already recorded, without recording it again
+	@MainActor internal static func showRecorded(_ error: Error, level: ErrorLevel, title: String?, file: StaticString = #file, function: StaticString = #function, line: UInt = #line) async {
+		if level >= Achtung.instance.configuration.errorDisplayLevel {
+			var toast = Toast(title ?? "An error occurred", error: error, file: file, function: function, line: line, leading: { EmptyView() }, accessory: { EmptyView() })
+			toast.isErrorRecorded = true
+			await Achtung.instance.show(toast: toast)
+		}
+		print("⚠️ \(title ?? "Achtung") (\(fileDescription(file, function, line))): \(error.achtungDescription)")
+	}
+
 	// MARK: - Do Method (Error Handling Wrapper)
 
 	/// Async do - handles synchronous throwing blocks
@@ -93,7 +103,7 @@ public extension Achtung {
 			try block()
 		} catch {
 			await recordError(error, title: title, file: String(describing: file), function: String(describing: function), line: Int(line))
-			await show(error, level: level, title: title, file: file, function: function, line: line)
+			await showRecorded(error, level: level, title: title, file: file, function: function, line: line)
 		}
 	}
 
@@ -110,7 +120,7 @@ public extension Achtung {
 			try await block()
 		} catch {
 			await recordError(error, title: title, file: String(describing: file), function: String(describing: function), line: Int(line))
-			await show(error, level: level, title: title, file: file, function: function, line: line)
+			await showRecorded(error, level: level, title: title, file: file, function: function, line: line)
 		}
 	}
 
@@ -195,6 +205,11 @@ public extension Achtung {
 		guard let error else { return }
 
 		print("⚠️ \(title ?? "") (\(fileDescription(file, function, line))): \(error)")
+	}
+
+	/// Shows an error the caller has already recorded. Showing only prints here, so there's nothing to leave out
+	@MainActor internal static func showRecorded(_ error: Error, level: ErrorLevel, title: String?, file: StaticString = #file, function: StaticString = #function, line: UInt = #line) async {
+		await show(error, level: level, title: title, file: file, function: function, line: line)
 	}
 
 	static func `do`(level: ErrorLevel = .testing, message: String? = nil, file: StaticString = #file, function: StaticString = #function, line: UInt = #line, _ block: () throws -> Void) {

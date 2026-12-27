@@ -20,8 +20,8 @@ extension Achtung {
 		
 		lastToast = toast
 		lastToastTime = Date()
-		if let error = toast.error {
-			await _recordError(error, title: toast.title)
+		if let error = toast.error, !toast.isErrorRecorded {
+			await _recordError(error, title: toast.title, file: String(describing: toast.file), function: String(describing: toast.function), line: Int(toast.line))
 		}
 		if #available(iOS 16.0, macOS 13, *) {
 			if toast.nativity == .native, AchtungNotifications.instance.isAuthorizedForCurrentState {

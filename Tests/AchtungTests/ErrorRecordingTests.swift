@@ -135,6 +135,15 @@ struct ErrorRecordingTests {
 		instance.configuration.filterError = { _ in .display }
 	}
 
+	@Test("Handle records an error once")
+	func handleRecordsOnce() async {
+		let instance = Achtung.instance
+		await instance.handle(NSError(domain: "HandleOnce", code: 201), level: .standard, title: "Handled")
+
+		#expect(instance.recordedErrors.map { ($0.error as NSError).code } == [201])
+		#expect(instance.recordedErrors.map(\.title) == ["Handled"])
+	}
+
 	@Test("Recorded error structure")
 	func recordedErrorStructure() {
 		let testError = NSError(domain: "Test", code: 999)

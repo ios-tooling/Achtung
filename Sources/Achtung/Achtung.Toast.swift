@@ -24,6 +24,7 @@ public extension Achtung {
 		public var message: String?
 		public var nativity: ToastNativity
 		public var error: Error?
+		var isErrorRecorded = false	// already in recordedErrors, so showing the toast leaves it out
 		public let leading: AnyView?
 		
 		public var duration: TimeInterval

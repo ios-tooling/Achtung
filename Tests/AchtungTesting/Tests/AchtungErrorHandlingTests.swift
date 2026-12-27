@@ -126,6 +126,116 @@
 
 			private var recordedCodes: [Int] { achtung.recordedErrors.map { ($0.error as NSError).code } }
 
+			// MARK: - Recording Once Tests
+
+			@Test("Handle records a shown error once")
+			func handleRecordsOnce() async throws {
+				defer { achtung.clearToasts() }
+				await achtung.handle(NSError(domain: "HandleOnce", code: 201), level: .standard, title: "Handled")
+
+				#expect(recordedCodes == [201])
+				let recorded = try #require(achtung.recordedErrors.first)
+				#expect(recorded.title == "Handled")
+				#expect(fileName(of: recorded) == "Achtung.swift")
+				#expect(achtung.lastToast?.title == "Handled")
+			}
+
+			@Test("Do records a shown error once, where it was called")
+			func doRecordsOnce() async throws {
+				defer { achtung.clearToasts() }
+				let line = #line + 1
+				await Achtung.do(level: .standard, title: "Done") { throw NSError(domain: "DoOnce", code: 202) }
+
+				#expect(recordedCodes == [202])
+				let recorded = try #require(achtung.recordedErrors.first)
+				#expect(recorded.title == "Done")
+				#expect(fileName(of: recorded) == "AchtungErrorHandlingTests.swift")
+				#expect(recorded.function == #function)
+				#expect(recorded.line == line)
+				#expect(achtung.lastToast?.title == "Done")
+			}
+
+			@Test("Async do records a shown error once, where it was called")
+			func asyncDoRecordsOnce() async throws {
+				defer { achtung.clearToasts() }
+				let line = #line + 1
+				await Achtung.do(level: .standard, title: "Done later") {
+					try await Task.sleep(nanoseconds: 1_000_000)
+					throw NSError(domain: "AsyncDoOnce", code: 203)
+				}
+
+				#expect(recordedCodes == [203])
+				let recorded = try #require(achtung.recordedErrors.first)
+				#expect(recorded.title == "Done later")
+				#expect(fileName(of: recorded) == "AchtungErrorHandlingTests.swift")
+				#expect(recorded.function == #function)
+				#expect(recorded.line == line)
+				#expect(achtung.lastToast?.title == "Done later")
+			}
+
+			@Test("Errors below the display level are recorded once and not shown")
+			func belowDisplayLevelRecordsOnce() async {
+				await achtung.handle(NSError(domain: "Below", code: 204), level: .testing, title: "Handled below")
+				await Achtung.do(level: .testing, title: "Done below") { throw NSError(domain: "Below", code: 205) }
+
+				#expect(recordedCodes == [204, 205])
+				#expect(achtung.recordedErrors.map(\.title) == ["Handled below", "Done below"])
+				#expect(achtung.recordedErrors.map(fileName) == ["Achtung.swift", "AchtungErrorHandlingTests.swift"])
+				#expect(achtung.lastToast == nil)
+			}
+
+			@Test("Show records an error once, where it was called")
+			func showRecordsOnce() async throws {
+				defer { achtung.clearToasts() }
+				let line = #line + 1
+				await Achtung.show(NSError(domain: "ShowOnce", code: 206), title: "Shown")
+
+				#expect(recordedCodes == [206])
+				let recorded = try #require(achtung.recordedErrors.first)
+				#expect(recorded.title == "Shown")
+				#expect(fileName(of: recorded) == "AchtungErrorHandlingTests.swift")
+				#expect(recorded.function == #function)
+				#expect(recorded.line == line)
+			}
+
+			@Test("A toast's error is recorded once, where the toast was made")
+			func toastErrorRecordsOnce() async throws {
+				defer { achtung.clearToasts() }
+				let line = #line + 1
+				let toast = Achtung.Toast("Toasted", .custom, error: NSError(domain: "ToastOnce", code: 207))
+				await achtung.show(toast: toast)
+
+				#expect(recordedCodes == [207])
+				let recorded = try #require(achtung.recordedErrors.first)
+				#expect(recorded.title == "Toasted")
+				#expect(fileName(of: recorded) == "AchtungErrorHandlingTests.swift")
+				#expect(recorded.function == #function)
+				#expect(recorded.line == line)
+			}
+
+			@Test("Do records a repeated error each time, though its second toast is dropped")
+			func doTwiceRecordsTwice() async {
+				defer {
+					achtung.clearToasts()
+					achtung.configuration = .init()
+				}
+				achtung.configuration.duplicateToastTimeOut = 60
+				let error = NSError(domain: "DoTwice", code: 208)
+				var toastIDs: [String?] = []
+				for _ in 1...2 {
+					await Achtung.do(level: .standard, title: "Twice") { throw error }
+					toastIDs.append(achtung.lastToast?.id)
+				}
+
+				#expect(recordedCodes == [208, 208])
+				#expect(achtung.recordedErrors.map(\.title) == ["Twice", "Twice"])
+				#expect(achtung.recordedErrors.map(fileName) == ["AchtungErrorHandlingTests.swift", "AchtungErrorHandlingTests.swift"])
+				#expect(toastIDs[0] != nil)
+				#expect(toastIDs[0] == toastIDs[1])
+			}
+
+			private func fileName(of recorded: Achtung.RecordedError) -> String? { recorded.file.map { URL(fileURLWithPath: $0).lastPathComponent } }
+
 			// MARK: - Error Description Tests
 
 			@Test("Error achtung description")
