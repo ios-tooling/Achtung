@@ -105,8 +105,8 @@ struct AchtungUtilityTests {
 	@Test("Time interval constants")
 	func timeIntervalConstants() {
 		// Toast durations
-		#expect(Achtung.onScreenTime == 8)
-		#expect(Achtung.longOnScreenTime == 12)
+		#expect(Achtung.onScreenTime == 5)
+		#expect(Achtung.longOnScreenTime == 10)
 		#expect(Achtung.longOnScreenTime > Achtung.onScreenTime)
 
 		// Animation durations

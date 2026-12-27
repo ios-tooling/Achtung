@@ -128,8 +128,8 @@ struct AchtungToastTests {
 
 	@Test("Toast duration constants")
 	func toastDurationConstants() {
-		#expect(Achtung.onScreenTime == 8)
-		#expect(Achtung.longOnScreenTime == 12)
+		#expect(Achtung.onScreenTime == 5)
+		#expect(Achtung.longOnScreenTime == 10)
 		#expect(Achtung.showToastDuration == 0.5)
 		#expect(Achtung.hideToastDuration == 0.4)
 	}
