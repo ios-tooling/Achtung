@@ -39,7 +39,7 @@ public extension Achtung {
 
 	/// Async version - shows error with accessory view
 	@MainActor static func show<Accessory: View>(_ error: Error?, level: ErrorLevel = .standard, title: String? = nil, file: StaticString = #file, function: StaticString = #function, line: UInt = #line, @ViewBuilder accessory: @escaping () -> Accessory) async {
-		await show(error, level: level, file: file, function: function, line: line, leading: { EmptyView() }, accessory: accessory)
+		await show(error, level: level, title: title, file: file, function: function, line: line, leading: { EmptyView() }, accessory: accessory)
 	}
 
 	/// Non-async wrapper
@@ -51,7 +51,7 @@ public extension Achtung {
 
 	/// Async version - shows error with leading view
 	@MainActor static func show<Leading: View>(_ error: Error?, level: ErrorLevel = .standard, title: String? = nil, file: StaticString = #file, function: StaticString = #function, line: UInt = #line, @ViewBuilder leading: @escaping () -> Leading) async {
-		await show(error, level: level, file: file, function: function, line: line, leading: leading, accessory: { EmptyView() })
+		await show(error, level: level, title: title, file: file, function: function, line: line, leading: leading, accessory: { EmptyView() })
 	}
 
 	/// Non-async wrapper
@@ -75,7 +75,7 @@ public extension Achtung {
 
 	/// Async version - shows error with String title
 	nonisolated static func show(_ error: Error?, level: ErrorLevel = .standard, title: String? = nil, file: StaticString = #file, function: StaticString = #function, line: UInt = #line) async {
-		await show(error, level: level, file: file, function: function, line: line, leading: { EmptyView() }, accessory: { EmptyView() })
+		await show(error, level: level, title: title, file: file, function: function, line: line, leading: { EmptyView() }, accessory: { EmptyView() })
 	}
 
 	/// Non-async wrapper

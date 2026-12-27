@@ -8,6 +8,7 @@
 #if os(iOS)
 	import Testing
 	import Foundation
+	import SwiftUI
 	@testable import Achtung
 
 	extension AchtungAlertTests {
@@ -235,6 +236,56 @@
 			}
 
 			private func fileName(of recorded: Achtung.RecordedError) -> String? { recorded.file.map { URL(fileURLWithPath: $0).lastPathComponent } }
+
+			// MARK: - Title Tests
+
+			enum ShowOverload: CaseIterable { case plain, accessory, leading }
+
+			@Test("Show passes its title on", arguments: ShowOverload.allCases)
+			func showPassesTitle(overload: ShowOverload) async {
+				defer { achtung.clearToasts() }
+				await show(overload, title: "Given title")
+
+				#expect(achtung.lastToast?.title == "Given title")
+				#expect(achtung.recordedErrors.map(\.title) == ["Given title"])
+			}
+
+			@Test("Show without waiting passes its title on", arguments: ShowOverload.allCases)
+			func showWithoutWaitingPassesTitle(overload: ShowOverload) async {
+				defer { achtung.clearToasts() }
+				showWithoutWaiting(overload, title: "Given title")
+
+				#expect(await eventually { !achtung.recordedErrors.isEmpty })
+				#expect(achtung.lastToast?.title == "Given title")
+				#expect(achtung.recordedErrors.map(\.title) == ["Given title"])
+			}
+
+			@Test("Show without a title uses the default one", arguments: ShowOverload.allCases)
+			func showWithoutTitle(overload: ShowOverload) async {
+				defer { achtung.clearToasts() }
+				await show(overload, title: nil)
+
+				#expect(achtung.lastToast?.title == "An error occurred")
+				#expect(achtung.recordedErrors.map(\.title) == ["An error occurred"])
+			}
+
+			private func show(_ overload: ShowOverload, title: String?) async {
+				let error = NSError(domain: "TitleDomain", code: 301)
+				switch overload {
+				case .plain: await Achtung.show(error, title: title)
+				case .accessory: await Achtung.show(error, title: title, accessory: { Text("Accessory") })
+				case .leading: await Achtung.show(error, title: title, leading: { Text("Leading") })
+				}
+			}
+
+			private func showWithoutWaiting(_ overload: ShowOverload, title: String?) {
+				let error = NSError(domain: "TitleDomain", code: 302)
+				switch overload {
+				case .plain: Achtung.show(error, title: title)
+				case .accessory: Achtung.show(error, title: title, accessory: { Text("Accessory") })
+				case .leading: Achtung.show(error, title: title, leading: { Text("Leading") })
+				}
+			}
 
 			// MARK: - Error Description Tests
 
